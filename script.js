@@ -5,7 +5,34 @@ const submitBtn = document.getElementById("submitBtn");
 const updateBtn = document.getElementById("updateBtn");
 const deleteAllBtn = document.getElementById("deleteAllBtn");
 const searchInput = document.getElementById("search");
-const userModal = new bootstrap.Modal(document.getElementById('newuser'));
+const modalElement = document.getElementById("newuser");
+const closeModalBtn = document.getElementById("closeModalBtn");
+
+// Custom modal controller (replaces Bootstrap Modal)
+const userModal = {
+    show: () => {
+        modalElement.classList.add("show");
+        document.body.style.overflow = "hidden";
+    },
+    hide: () => {
+        modalElement.classList.remove("show");
+        document.body.style.overflow = "";
+    }
+};
+
+closeModalBtn.onclick = () => userModal.hide();
+
+modalElement.onclick = (e) => {
+    if (e.target === modalElement) {
+        userModal.hide();
+    }
+};
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalElement.classList.contains("show")) {
+        userModal.hide();
+    }
+});
 
 // Load database from local storage
 let allregdata = [];
@@ -39,7 +66,7 @@ const renderTable = (data = allregdata) => {
     if (data.length === 0) {
         tableBody.innerHTML = `
             <tr>
-                <td colspan="7" class="text-center text-muted p-4">No users found. Click "Add New User" to add someone!</td>
+                <td colspan="7" class="empty-state">No users found. Click "Add New User" to add someone!</td>
             </tr>
         `;
         return;
@@ -50,26 +77,28 @@ const renderTable = (data = allregdata) => {
         const originalIndex = allregdata.indexOf(user);
         
         tableBody.innerHTML += `
-            <tr class="align-middle animate__animated animate__fadeIn">
+            <tr class="animate__animated animate__fadeIn">
                 <td>${index + 1}</td>
                 <td>
                     <img src="${user.profile || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHEb6S6S8CQBycuoYsIzFukvQHP77e8dDxPHHtxL8Ccw&s=10'}" 
                          alt="${user.name}" 
                          width="40" 
                          height="40" 
-                         class="rounded-circle object-fit-cover shadow-sm border border-light">
+                         class="user-avatar">
                 </td>
-                <td class="fw-bold">${user.name}</td>
+                <td class="user-name">${user.name}</td>
                 <td>${user.email}</td>
                 <td>${user.phone}</td>
                 <td>${user.dob}</td>
                 <td>
-                    <button class="btn btn-warning p-1 px-2 me-1 edit-btn" onclick="editUser(${originalIndex})">
-                        <i class="fa fa-edit"></i>
-                    </button>
-                    <button class="btn btn-danger p-1 px-2 delete-btn" onclick="deleteUser(${originalIndex})">
-                        <i class="fa fa-trash"></i>
-                    </button>
+                    <div class="action-buttons">
+                        <button class="btn btn-warning btn-icon edit-btn" type="button" onclick="editUser(${originalIndex})">
+                            <i class="fa fa-edit"></i>
+                        </button>
+                        <button class="btn btn-danger btn-icon delete-btn" type="button" onclick="deleteUser(${originalIndex})">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </div>
                 </td>
             </tr>
         `;
@@ -143,8 +172,10 @@ const openAddModal = () => {
     editIndex = null;
     regform.reset();
     document.querySelector(".modal-header h2").innerText = "Add New User";
-    submitBtn.style.display = "block";
+    submitBtn.style.display = "inline-flex";
     updateBtn.style.display = "none";
+    updateBtn.setAttribute("disabled", "true");
+    userModal.show();
 };
 document.getElementById("addUserBtn").onclick = openAddModal;
 
@@ -165,7 +196,7 @@ const editUser = (index) => {
     // Change modal title and toggle buttons
     document.querySelector(".modal-header h2").innerText = "Update User Details";
     submitBtn.style.display = "none";
-    updateBtn.style.display = "block";
+    updateBtn.style.display = "inline-flex";
     updateBtn.removeAttribute("disabled");
     
     // Show modal
